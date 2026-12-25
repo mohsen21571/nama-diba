@@ -60,6 +60,7 @@
     instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".9" fill="currentColor"/>',
     telegram: '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>',
     eitaa: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
+    bale: '<path d="M4 12a8 8 0 1 1 4 6.9L4 20z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     aparat: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7.5" r="1.6"/><circle cx="12" cy="16.5" r="1.6"/><circle cx="7.5" cy="12" r="1.6"/><circle cx="16.5" cy="12" r="1.6"/>',
     youtube: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
     whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9.5 9c0 3 2.5 5.5 5.5 5.5"/>',
@@ -181,8 +182,10 @@
       ? `<ul class="social">${items.map((s) => `<li><a href="${esc(s.href)}" target="_blank" rel="noopener" aria-label="${esc(s.name)}" title="${esc(s.name)}">${icon(s.icon)}</a></li>`).join("")}</ul>`
       : "";
   };
+  // گزینه‌ی منوی بخشی که هنوز مطلبی ندارد نمایش داده نمی‌شود
+  const navItems = () => (S.nav || []).filter((n) => (n.id !== "news" || POSTS.length) && (n.id !== "media" || MEDIA.length));
   function navLinks(isHome, cur) {
-    return (S.nav || [])
+    return navItems()
       .map((n) => {
         const href = isHome && n.anchor ? n.anchor : n.href;
         const ac = !isHome && n.id === cur ? ' aria-current="page"' : "";
@@ -327,6 +330,7 @@
       ${(S.family || []).filter((f) => f.href).map((f) => `<li>${icon("link")}<span>از خانوادهٔ دیبا: <a href="${esc(f.href)}">${esc(f.name)}</a>${f.note ? ` — ${esc(f.note)}` : ""}</span></li>`).join("")}
     </ul>`;
   }
+  const hasMap = !!(S.contact && (S.contact.mapLink || S.contact.address)); // بی‌نشانی، نقشه‌ی جای‌نگهدار نمایش داده نمی‌شود
   function mapBox() {
     const link = S.contact && S.contact.mapLink;
     return `<div class="map-ph" role="img" aria-label="نقشهٔ موقعیت (جای‌نگهدار)">${MAP_SVG}
@@ -348,7 +352,7 @@
     const el = $("#contact.site-footer") || $(".site-footer");
     if (!el) return;
     const isContact = page === "contact";
-    const quick = (S.nav || []).map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join("");
+    const quick = navItems().map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join("");
     el.innerHTML = `
       <div class="wrap footer-grid">
         <div>
@@ -360,7 +364,7 @@
           </form>
           ${contactList()}
         </div>
-        <div><h2>موقعیت ما</h2>${mapBox()}</div>
+        ${hasMap ? `<div><h2>موقعیت ما</h2>${mapBox()}</div>` : isContact ? "" : `<div><h2>دسترسی سریع</h2><nav class="footer-links" aria-label="دسترسی سریع" style="display:grid;gap:.4rem">${quick}</nav></div>`}
         <div>${isContact ? `<h2>دسترسیِ سریع</h2><nav class="footer-links" aria-label="دسترسیِ سریع" style="display:grid;gap:.4rem">${quick}</nav>` : `<h2>ارسال پیام</h2>${messageForm("ff", true)}`}</div>
       </div>
       <div class="wrap footer-bottom"><span>${tx(S.copyright || "")}</span>${socialHtml()}</div>`;
@@ -435,7 +439,7 @@
   function pcard(w) {
     return `<a class="pcard" href="${workHref(w)}">
       ${posterOf(w)}
-      <span class="pcard-type">${esc(typeTitle(w.type))}</span>
+      ${typeTitle(w.type) ? `<span class="pcard-type">${esc(typeTitle(w.type))}</span>` : ""}
       <div class="pcard-cap"><h3>${q(tx(w.title))}</h3><p>${tx(byline(w))}</p></div>
     </a>`;
   }
@@ -460,8 +464,8 @@
   function widget(title, items, emptyText) {
     return `<section class="widget"><h2>${esc(title)}</h2>${items.length ? items.join("") : `<p class="widget-empty">${esc(emptyText || "مطلبی وجود ندارد.")}</p>`}</section>`;
   }
-  const latestWorks = (n) => WORKS.slice().sort((a, b) => String(b.year).localeCompare(String(a.year))).slice(0, n);
-  const wMini = (w) => mini(workHref(w), thumb({ src: w.poster, colors: w.colors, seed: w.id + "p", alt: "", w: 120, h: 120 }), w.title, `${esc(typeTitle(w.type))} · ${fa(w.year)}`);
+  const latestWorks = (n) => WORKS.slice().sort((a, b) => String(b.year || "").localeCompare(String(a.year || ""))).slice(0, n);
+  const wMini = (w) => mini(workHref(w), thumb({ src: w.poster, colors: w.colors, seed: w.id + "p", alt: "", w: 120, h: 120 }), w.title, [esc(typeTitle(w.type)), fa(w.year)].filter(Boolean).join(" · "));
   const pMini = (p) => mini(postHref(p), thumb({ src: p.image, colors: p.colors, seed: p.id, alt: "", w: 120, h: 120 }), p.title, fdate(p.date, false));
 
   function pager(total, per, cur) {
@@ -633,7 +637,7 @@
     const hero = S.hero || [];
     const news = POSTS.slice(0, 8);
     const media = MEDIA.slice(0, 10);
-    const featured = WORKS.filter((w) => w.featured).slice(0, 4);
+    const featured = WORKS.filter((w) => w.featured).slice(0, 8);
 
     main.innerHTML = `
       <h1 class="sr-only">${esc(BRAND)} — ${esc(S.brand?.tagline || "")}</h1>
@@ -679,7 +683,7 @@
       ${featured.length ? `
       <section class="section" id="works" aria-labelledby="works-t">
         <div class="wrap">
-          ${secTitle("تولیدات شاخص", "فیلم سینمایی، سریال، مستند و انیمیشن", "works-t")}
+          ${secTitle("تولیدات شاخص", "", "works-t")}
           <div class="poster-grid">${featured.map(pcard).join("")}</div>
           <div class="section-more"><a class="btn btn--outline" href="works.html">مطالب بیشتر</a></div>
         </div>
@@ -699,12 +703,12 @@
     const D = { type: "all", q: "", year: "", page: 1 };
     const st = urlState(D);
     const PER = 12;
-    const years = [...new Set(WORKS.map((w) => w.year))].sort().reverse();
-    main.innerHTML = `${pageHead("تولیدات شاخص", "فیلم سینمایی، سریال، مستند، انیمیشن و فیلم کوتاه")}
+    const years = [...new Set(WORKS.map((w) => w.year).filter(Boolean))].sort().reverse();
+    main.innerHTML = `${pageHead("تولیدات شاخص", "")}
       <div class="wrap" style="padding:2.25rem 0 3.5rem">
         <div class="toolbar">
           <ul class="chips" aria-label="نوعِ اثر">
-            ${[{ slug: "all", title: "همه" }, ...WORK_TYPES].map((t) => {
+            ${[{ slug: "all", title: "همه" }, ...WORK_TYPES.filter((t) => WORKS.some((w) => w.type === t.slug))].map((t) => {
               const n = t.slug === "all" ? WORKS.length : WORKS.filter((w) => w.type === t.slug).length;
               return `<li><button class="chip" type="button" data-type="${t.slug}" aria-pressed="false">${esc(t.title)}<span class="count">${fa(n)}</span></button></li>`;
             }).join("")}
@@ -754,8 +758,7 @@
     const facts = [
       ["نوع", typeTitle(w.type)], ["ژانر", w.genre], ["سال تولید", w.year], ["مدت", w.duration], ["تعداد قسمت", w.episodes], ["وضعیت", w.status],
     ].filter(([, v]) => v);
-    const stills = (w.stills && w.stills.length ? w.stills.map((src, k) => ({ src, sample: false, title: `${w.title} — قاب ${fa(k + 1)}` })) :
-      Array.from({ length: 6 }, (_, k) => ({ src: phSrc(w.colors, 1280, 800, w.id + "s" + k), sample: true, title: `${w.title} — قابِ نمونهٔ ${fa(k + 1)}` })));
+    const stills = (w.stills || []).map((src, k) => ({ src, sample: false, title: `${w.title} — قاب ${fa(k + 1)}` }));
     const trailers = w.trailers || [];
     const related = WORKS.filter((x) => x.id !== w.id && x.type === w.type).concat(WORKS.filter((x) => x.id !== w.id && x.type !== w.type)).slice(0, 4);
 
@@ -767,11 +770,11 @@
       <div class="wrap">
         <nav class="breadcrumb" aria-label="مسیرِ صفحه" style="color:var(--muted);padding-top:1.25rem"><ol>
           <li><a href="index.html" style="color:var(--text)">صفحهٔ اصلی</a></li><li><a href="works.html" style="color:var(--text)">تولیدات شاخص</a></li>
-          <li><a href="works.html?type=${esc(w.type)}" style="color:var(--text)">${esc(typeTitle(w.type))}</a></li><li><span aria-current="page">${tx(w.title)}</span></li></ol></nav>
+          ${typeTitle(w.type) ? `<li><a href="works.html?type=${esc(w.type)}" style="color:var(--text)">${esc(typeTitle(w.type))}</a></li>` : ""}<li><span aria-current="page">${tx(w.title)}</span></li></ol></nav>
         <div class="work-info">
           <div class="work-poster">${posterOf(w, { eager: true })}</div>
           <div>
-            <span class="eyebrow">${esc(typeTitle(w.type))}</span>
+            ${typeTitle(w.type) ? `<span class="eyebrow">${esc(typeTitle(w.type))}</span>` : ""}
             <h2>${q(tx(w.title))}</h2><span class="by">${tx(byline(w))}</span>
             <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${tx(v)}</dd></div>`).join("")}</dl>
             <div class="prose">${w.summary ? `<p><b>خلاصهٔ داستان:</b> ${tx(w.summary)}</p>` : ""}${(w.body || []).map((p) => `<p>${tx(p)}</p>`).join("")}</div>
@@ -785,15 +788,15 @@
           <div class="avatar" style="background:linear-gradient(135deg,${esc(w.colors?.[0] || "#2a2d36")},${esc(w.colors?.[1] || "#6b6e78")})">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${esc((p.name || "?").trim().charAt(0))}</span>`}</div>
           <figcaption><h3>${tx(p.name)}</h3><p>${tx(p.role)}</p></figcaption></figure>`).join("")}</div></div></section>` : ""}
 
-      <section class="section section--dark" aria-labelledby="stills-t"><div class="wrap">${secTitle("تصاویر برگزیدهٔ اثر", "", "stills-t")}
-        <div class="stills">${stills.map((s, k) => `<button type="button" data-still="${k}" aria-label="نمایشِ ${esc(s.title)}"><div class="thumb ${s.sample ? "is-sample" : ""}"><img src="${esc(s.src)}" alt="" width="320" height="200" loading="lazy" decoding="async"></div></button>`).join("")}</div>
+      ${stills.length || trailers.length ? `<section class="section section--dark"><div class="wrap">${stills.length ? `${secTitle("تصاویر برگزیدهٔ اثر", "", "stills-t")}
+        <div class="stills">${stills.map((s, k) => `<button type="button" data-still="${k}" aria-label="نمایشِ ${esc(s.title)}"><div class="thumb ${s.sample ? "is-sample" : ""}"><img src="${esc(s.src)}" alt="" width="320" height="200" loading="lazy" decoding="async"></div></button>`).join("")}</div></div>` : ""}
 
       ${trailers.length ? `<div style="margin-top:4rem">${secTitle("پیش‌نمایش", "", "tr-t")}
         <div class="trailers">${trailers.map((t, k) => `<figure class="trailer" style="margin:0"><div class="trailer-frame">
           ${t.embed ? `<button type="button" data-embed="${esc(t.embed)}" data-title="${esc(t.title)}" aria-label="پخشِ ${esc(t.title)}">${thumb({ src: t.cover, colors: w.colors, seed: w.id + "t" + k, alt: "", w: 1280, h: 720 })}<span class="play-badge">${icon("play")}</span></button>`
             : `<div class="trailer-ph">${thumb({ colors: w.colors, seed: w.id + "t" + k, alt: "", w: 1280, h: 720 })}<span class="play-badge" style="opacity:.6">${icon("play")}</span><span class="trailer-soon">ویدیو به‌زودی منتشر می‌شود</span></div>`}
         </div><figcaption>${tx(t.title)}</figcaption></figure>`).join("")}</div></div>` : ""}
-      </div></section>
+      </div></section>` : ""}
 
       ${related.length ? `<section class="section section--light" aria-labelledby="rel-t"><div class="wrap">${secTitle("آثارِ دیگر", "", "rel-t")}
         <div class="poster-grid">${related.map(pcard).join("")}</div></div></section>` : ""}`;
@@ -963,8 +966,8 @@
         <div class="cards-3">${areas.map((a) => `<div class="feature"><div class="ficon">${icon(a.icon || "spark")}</div><h3>${tx(a.title)}</h3>${a.text ? `<p>${tx(a.text)}</p>` : ""}</div>`).join("")}</div>
       </div></section>` : ""}
 
-      ${WORK_TYPES.slice(0, 4).some((t) => count(t.slug) > 0) ? `<section class="section section--dark" aria-labelledby="stats-t"><div class="wrap">${secTitle("آثار در یک نگاه", "شمارشِ خودکار از آثارِ ثبت‌شده در همین سایت", "stats-t")}
-        <div class="stats">${WORK_TYPES.slice(0, 4).map((t) => `<div class="stat"><b>${fa(count(t.slug))}</b><span>${esc(t.title)}</span></div>`).join("")}</div>
+      ${WORK_TYPES.some((t) => count(t.slug) > 0) ? `<section class="section section--dark" aria-labelledby="stats-t"><div class="wrap">${secTitle("آثار در یک نگاه", "", "stats-t")}
+        <div class="stats">${WORK_TYPES.filter((t) => count(t.slug) > 0).map((t) => `<div class="stat"><b>${fa(count(t.slug))}</b><span>${esc(t.title)}</span></div>`).join("")}</div>
       </div></section>` : ""}
 
       ${steps.length ? `<section class="section" aria-labelledby="steps-t"><div class="wrap">${secTitle("فرایندِ تولید", "", "steps-t")}
@@ -981,7 +984,7 @@
           ${(c.phones || []).length ? `<div class="info-card"><div class="ficon">${icon("phone")}</div><div><b>تلفن</b><span>${c.phones.map((p) => `<a class="ltr" href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${tx(p)}</a>`).join("، ")}</span></div></div>` : ""}
           ${c.email ? `<div class="info-card"><div class="ficon">${icon("mail")}</div><div><b>پست الکترونیک</b><span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span></div></div>` : ""}
           ${c.hours ? `<div class="info-card"><div class="ficon">${icon("clock")}</div><div><b>ساعتِ پاسخ‌گویی</b><span>${tx(c.hours)}</span></div></div>` : ""}
-          ${mapBox()}
+          ${hasMap ? mapBox() : ""}
         </div>
         <div class="panel" id="form"><h2>ارسالِ پیام یا طرح</h2>
           <form class="form" novalidate data-msg-form>
