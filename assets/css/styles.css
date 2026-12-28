@@ -97,6 +97,8 @@ p { margin: 0 0 1em; }
 .brand-text b { font-size: 1.05rem; font-weight: 800; }
 .brand-text small { font-size: .62rem; letter-spacing: .08em; color: var(--on-dark-muted); direction: ltr; text-align: start; }
 .brand img { height: 48px; width: auto; }
+/* رقم ایمیل باید لاتین دیده شود؛ فونت اصلی رقم را فارسی می‌کند */
+.mail { font-family: system-ui, "Segoe UI", Arial, sans-serif; }
 
 .main-nav { flex: 1; }
 .main-nav ul { list-style: none; display: flex; gap: .15rem; margin: 0; padding: 0; justify-content: center; }

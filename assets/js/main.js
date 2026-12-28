@@ -326,11 +326,11 @@
     return `<ul class="f-contact">
       ${c.address ? `<li>${icon("pin")}<span>${tx(c.address)}</span></li>` : ""}
       ${(c.phones || []).map((p) => `<li>${icon("phone")}<a class="ltr" href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${tx(p)}</a></li>`).join("")}
-      ${c.email ? `<li>${icon("mail")}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>` : ""}
+      ${c.email ? `<li>${icon("mail")}<a class="mail" dir="ltr" href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>` : ""}
       ${(S.family || []).filter((f) => f.href).map((f) => `<li>${icon("link")}<span>از خانوادهٔ دیبا: <a href="${esc(f.href)}">${esc(f.name)}</a>${f.note ? ` — ${esc(f.note)}` : ""}</span></li>`).join("")}
     </ul>`;
   }
-  const hasMap = !!(S.contact && (S.contact.mapLink || S.contact.address)); // بی‌نشانی، نقشه‌ی جای‌نگهدار نمایش داده نمی‌شود
+  const hasMap = !!(S.contact && S.contact.mapLink); // بی‌پیوند مسیریابی، نقشه‌ی جای‌نگهدار نمایش داده نمی‌شود
   function mapBox() {
     const link = S.contact && S.contact.mapLink;
     return `<div class="map-ph" role="img" aria-label="نقشهٔ موقعیت (جای‌نگهدار)">${MAP_SVG}
@@ -396,7 +396,7 @@
           const body = `${data.text}\n\n— ${data.name} (${data.email}${data.phone ? "، " + data.phone : ""})`;
           const mailto = c.email ? `mailto:${c.email}?subject=${encodeURIComponent(data.subject)}&body=${encodeURIComponent(body)}` : "";
           status.className = "form-status is-warn";
-          status.innerHTML = `این فرم هنوز به سرورِ دریافتِ پیام وصل نشده است و <b>پیامِ شما ارسال نشد</b>.${mailto ? ` می‌توانید آن را <a href="${esc(mailto)}">با ایمیل بفرستید</a>.` : ""}`;
+          status.innerHTML = `<b>پیام شما هنوز ارسال نشده است.</b>${mailto ? ` <a href="${esc(mailto)}">ارسال با ایمیل</a>` : ""}`;
           return;
         }
         const btn = $("button[type=submit]", form);
@@ -703,7 +703,8 @@
     const D = { type: "all", q: "", year: "", page: 1 };
     const st = urlState(D);
     const PER = 12;
-    const years = [...new Set(WORKS.map((w) => w.year).filter(Boolean))].sort().reverse();
+    const yearsOf = (w) => String(w.year || "").match(/\d{4}/g) || []; // اثر چندساله در هر سالش پیدا می‌شود
+    const years = [...new Set(WORKS.flatMap(yearsOf))].sort().reverse();
     main.innerHTML = `${pageHead("تولیدات شاخص", "")}
       <div class="wrap" style="padding:2.25rem 0 3.5rem">
         <div class="toolbar">
@@ -728,7 +729,7 @@
     yEl.value = st.year;
     const draw = () => {
       $$(".chip", main).forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.type === st.type)));
-      const list = WORKS.filter((w) => (st.type === "all" || w.type === st.type) && (!st.year || w.year === st.year) && matches(w, ["title", "director", "producer", "genre", "summary", "crew"], st.q));
+      const list = WORKS.filter((w) => (st.type === "all" || w.type === st.type) && (!st.year || yearsOf(w).includes(st.year)) && matches(w, ["title", "director", "producer", "genre", "summary", "crew"], st.q));
       const pages = Math.max(1, Math.ceil(list.length / PER));
       if (st.page > pages) st.page = pages;
       $(".result-count", main).textContent = fa(`${list.length} اثر`);
@@ -982,7 +983,7 @@
         <div class="info-cards">
           ${c.address ? `<div class="info-card"><div class="ficon">${icon("pin")}</div><div><b>نشانی</b><span>${tx(c.address)}</span></div></div>` : ""}
           ${(c.phones || []).length ? `<div class="info-card"><div class="ficon">${icon("phone")}</div><div><b>تلفن</b><span>${c.phones.map((p) => `<a class="ltr" href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${tx(p)}</a>`).join("، ")}</span></div></div>` : ""}
-          ${c.email ? `<div class="info-card"><div class="ficon">${icon("mail")}</div><div><b>پست الکترونیک</b><span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span></div></div>` : ""}
+          ${c.email ? `<div class="info-card"><div class="ficon">${icon("mail")}</div><div><b>پست الکترونیک</b><span><a class="mail" dir="ltr" href="mailto:${esc(c.email)}">${esc(c.email)}</a></span></div></div>` : ""}
           ${c.hours ? `<div class="info-card"><div class="ficon">${icon("clock")}</div><div><b>ساعتِ پاسخ‌گویی</b><span>${tx(c.hours)}</span></div></div>` : ""}
           ${hasMap ? mapBox() : ""}
         </div>
