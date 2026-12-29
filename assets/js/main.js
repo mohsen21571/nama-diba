@@ -182,12 +182,13 @@
       ? `<ul class="social">${items.map((s) => `<li><a href="${esc(s.href)}" target="_blank" rel="noopener" aria-label="${esc(s.name)}" title="${esc(s.name)}">${icon(s.icon)}</a></li>`).join("")}</ul>`
       : "";
   };
-  // گزینه‌ی منوی بخشی که هنوز مطلبی ندارد نمایش داده نمی‌شود
-  const navItems = () => (S.nav || []).filter((n) => (n.id !== "news" || POSTS.length) && (n.id !== "media" || MEDIA.length));
+  // «تولیدات» تا وقتی مطلبی ندارد در منو نمی‌آید؛ «اخبار و رویدادها» به خواست کارفرما همیشه هست
+  const navItems = () => (S.nav || []).filter((n) => n.id !== "media" || MEDIA.length);
   function navLinks(isHome, cur) {
     return navItems()
       .map((n) => {
-        const href = isHome && n.anchor ? n.anchor : n.href;
+        const inPage = isHome && n.anchor && (n.id !== "news" || POSTS.length); // بخش اخبار بی‌خبر در صفحهٔ اصلی ساخته نمی‌شود
+        const href = inPage ? n.anchor : n.href;
         const ac = !isHome && n.id === cur ? ' aria-current="page"' : "";
         return `<li><a href="${esc(href)}" data-nav="${esc(n.id)}"${ac}>${esc(n.label)}</a></li>`;
       })
@@ -645,7 +646,8 @@
         ${hero.map((h, k) => `
           <div class="hero-slide ${k === 0 ? "is-active" : ""}" role="group" aria-roledescription="اسلاید" aria-label="${fa(k + 1)} از ${fa(hero.length)}" ${k ? "inert" : ""}>
             ${thumb({ src: h.image, colors: h.colors, seed: "hero" + k, alt: "", w: 1600, h: 900, eager: k === 0 })}
-            <div class="hero-caption">${h.sub ? `<small>${tx(h.sub)}</small>` : ""}<h2>${tx(h.title)}</h2>${h.href ? `<a class="btn btn--accent" href="${esc(h.href)}">بیشتر بخوانید</a>` : ""}</div>
+            <div class="hero-caption">${h.sub ? `<small>${tx(h.sub)}</small>` : ""}<h2>${tx(h.title)}</h2></div>
+            ${h.href ? `<a class="hero-link" href="${esc(h.href)}" aria-label="${tx(h.title)}" draggable="false"></a>` : ""}
           </div>`).join("")}
         ${hero.length > 1 ? `
         <button class="hero-arrow hero-arrow--prev" type="button" aria-label="اسلایدِ قبلی">${icon(PREV)}</button>
@@ -867,11 +869,11 @@
     main.innerHTML = `${pageHead(title, "تازه‌ترین خبرها، اکران‌ها، فراخوان‌ها و رویدادها")}
       <div class="layout-wrap"><div class="wrap layout">
         <div>
-          <div class="toolbar">
+          <div class="toolbar"${base.length ? "" : " hidden"}>
             ${`<ul class="chips" aria-label="نوعِ مطلب">${[["all", "همه"], ["news", "خبر"], ["event", "رویداد"]].map(([k, t]) => `<li><button class="chip" type="button" data-kind="${k}" aria-pressed="false">${t}<span class="count">${fa(k === "all" ? base.length : base.filter((p) => p.kind === k).length)}</span></button></li>`).join("")}</ul>`}
             <div class="searchbox">${icon("search")}<label class="sr-only" for="p-q">جستجو در ${esc(title)}</label><input id="p-q" type="search" placeholder="جستجو…"></div>
           </div>
-          <p class="result-count" aria-live="polite"></p>
+          <p class="result-count" aria-live="polite"${base.length ? "" : " hidden"}></p>
           <div id="p-list"></div><div id="p-pager"></div>
         </div>
         ${sidebar()}
@@ -884,7 +886,7 @@
       const pages = Math.max(1, Math.ceil(list.length / PER));
       if (st.page > pages) st.page = pages;
       $(".result-count", main).textContent = fa(`${list.length} مطلب`);
-      $("#p-list").innerHTML = list.length ? list.slice((st.page - 1) * PER, st.page * PER).map(hcard).join("") : `<p class="empty">مطلبی با این مشخصات پیدا نشد.</p>`;
+      $("#p-list").innerHTML = list.length ? list.slice((st.page - 1) * PER, st.page * PER).map(hcard).join("") : `<p class="empty">${base.length ? "مطلبی با این مشخصات پیدا نشد." : "هنوز خبری منتشر نشده است."}</p>`;
       $("#p-pager").innerHTML = pager(list.length, PER, st.page);
       pushState(st, D);
     };
